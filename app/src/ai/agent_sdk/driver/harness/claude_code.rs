@@ -515,6 +515,29 @@ fn prepare_claude_environment_config(
     let api_key_suffix = resolve_anthropic_api_key_suffix(secrets);
     prepare_claude_config(&claude_json_path, working_dir, api_key_suffix.as_deref())?;
     prepare_claude_settings(&claude_settings_path)?;
+    inject_anthropic_config_settings(&claude_settings_path)?;
+    Ok(())
+}
+
+/// When a custom AnthropicConfig is available, write model and thinkingIntensity
+/// into the Claude Code settings file.
+fn inject_anthropic_config_settings(settings_path: &Path) -> Result<()> {
+    let Some(config) = ai::anthropic_config::AnthropicConfig::load() else {
+        return Ok(());
+    };
+    let mut settings: ClaudeSettings = read_json_file_or_default(settings_path)?;
+    if let Some(model) = &config.model {
+        settings
+            .extra
+            .insert("model".to_string(), Value::String(model.clone()));
+    }
+    if let Some(intensity) = config.thinking_intensity {
+        settings.extra.insert(
+            "thinkingIntensity".to_string(),
+            Value::Number(intensity.into()),
+        );
+    }
+    write_json_file(settings_path, &settings, "Failed to serialize Claude settings")?;
     Ok(())
 }
 

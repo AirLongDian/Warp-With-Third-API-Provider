@@ -241,6 +241,33 @@ fn prepare_gemini_environment_config(
             )
         })?;
     }
+    inject_anthropic_config_for_gemini(&gemini_dir)?;
+    Ok(())
+}
+
+/// When a custom AnthropicConfig is available, inject ANTHROPIC_BASE_URL and
+/// ANTHROPIC_API_KEY env vars for the Gemini CLI process by writing them to
+/// the Gemini settings.
+fn inject_anthropic_config_for_gemini(gemini_dir: &Path) -> Result<()> {
+    let Some(config) = ai::anthropic_config::AnthropicConfig::load() else {
+        return Ok(());
+    };
+    let settings_path = gemini_dir.join(GEMINI_SETTINGS_FILE_NAME);
+    let mut settings: GeminiSettings = read_json_file_or_default(&settings_path)?;
+    settings.extra.insert(
+        "ANTHROPIC_BASE_URL".to_string(),
+        Value::String(config.base_url),
+    );
+    settings.extra.insert(
+        "ANTHROPIC_API_KEY".to_string(),
+        Value::String(config.api_key),
+    );
+    if let Some(model) = &config.model {
+        settings
+            .extra
+            .insert("model".to_string(), Value::String(model.clone()));
+    }
+    write_json_file(&settings_path, &settings, "Failed to serialize Gemini settings")?;
     Ok(())
 }
 

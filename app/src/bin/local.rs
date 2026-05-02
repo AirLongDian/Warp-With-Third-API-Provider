@@ -1,3 +1,5 @@
+#![windows_subsystem = "windows"]
+
 #[path = "channel_config.rs"]
 mod channel_config;
 

@@ -61,3 +61,12 @@ __pycache__/
 
 # Project notes
 .note/
+
+# Custom project artifacts
+AGENTS.md
+AirPlan/
+
+# Custom backend modules
+app/src/ai/agent/backend/
+crates/ai/src/anthropic_client/
+crates/ai/src/anthropic_config/

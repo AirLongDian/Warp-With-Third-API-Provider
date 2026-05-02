@@ -335,6 +335,28 @@ pub fn bundled_resources_dir() -> Option<PathBuf> {
     }
 }
 
+/// Returns the directory containing the Warp executable (the install directory).
+///
+/// On macOS, this is the parent directory of the app bundle
+/// (e.g. `/Applications` for `/Applications/Warp.app`).
+/// On Linux and Windows, this is the directory containing the `warp` executable.
+pub fn install_dir() -> Option<PathBuf> {
+    cfg_if::cfg_if! {
+        if #[cfg(target_os = "macos")] {
+            crate::macos::get_bundle_path().ok().and_then(|bundle_path| {
+                PathBuf::from(bundle_path).parent().map(|p| p.to_owned())
+            })
+        } else if #[cfg(any(target_os = "linux", target_os = "freebsd", target_os = "windows"))] {
+            std::env::current_exe()
+                .ok()
+                .and_then(|executable| std::fs::canonicalize(executable).ok())
+                .and_then(|executable| executable.parent().map(|p| p.to_owned()))
+        } else {
+            None
+        }
+    }
+}
+
 #[cfg(all(test, feature = "local_fs"))]
 #[path = "paths_tests.rs"]
 mod tests;

@@ -1,4 +1,6 @@
 pub mod agent;
+pub mod anthropic_client;
+pub mod anthropic_config;
 pub mod api_keys;
 pub mod aws_credentials;
 pub mod llm_id;

@@ -5,6 +5,7 @@ use futures_util::StreamExt;
 use warp_core::features::FeatureFlag;
 use warp_multi_agent_api as api;
 
+use crate::ai::agent::backend::{AgentBackend, DirectAnthropicBackend};
 use crate::server::server_api::ServerApi;
 
 use super::{convert_to::convert_input, ConvertToAPITypeError, RequestParams, ResponseStream};
@@ -14,6 +15,15 @@ pub async fn generate_multi_agent_output(
     mut params: RequestParams,
     cancellation_rx: futures::channel::oneshot::Receiver<()>,
 ) -> Result<ResponseStream, ConvertToAPITypeError> {
+    // Check for a custom Anthropic-compatible endpoint.
+    // When config is present, route directly — NEVER fall back to server.
+    if let Some(backend) = DirectAnthropicBackend::from_config() {
+        return backend
+            .generate_multi_agent_output(params, cancellation_rx)
+            .await
+            .map_err(ConvertToAPITypeError::Other);
+    }
+
     let supported_tools = params
         .supported_tools_override
         .take()

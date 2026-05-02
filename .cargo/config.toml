@@ -9,7 +9,12 @@
 MACOSX_DEPLOYMENT_TARGET = "10.14"
 
 [build]
-rustflags = ["-C", "symbol-mangling-version=v0", "-C", "link-args=-Wl,-headerpad_max_install_names"]
+rustflags = ["-C", "symbol-mangling-version=v0"]
+
+# macOS-specific: pad the install name header so library paths can be rewritten
+# during code signing without invalidating the signature.
+[target.'cfg(target_os = "macos")']
+rustflags = ["-C", "link-args=-Wl,-headerpad_max_install_names"]
 
 [net]
 git-fetch-with-cli = true
